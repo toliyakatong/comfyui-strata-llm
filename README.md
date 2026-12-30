@@ -209,3 +209,4 @@ comfyui-strata-llm/
 - **Q：卸载失败？** 查看 `info.unload.status` / `error`：`busy` 表示服务当时仍有请求；`unsupported` 表示该引擎不支持卸载（mock 引擎测试时如此）；真实引擎正常返回 `unloaded` / `not loaded`。即使卸载返回 `unsupported`（mock），插件自己拉起的进程也会被停止。
 - **Q：为什么"自动检测"总是连 8080？** 自动检测固定探测 `127.0.0.1:8080`；服务在别的端口时，选对应配置或填写 `base_url`。自动检测模式不会自动拉起服务。
 - **Q：自动拉起用的是什么环境？** 所选配置文件里 `cwd` 指向的 Strata 终端自带的 Python（如 `E:\AI\strata\terminal\0.1.93\python\python.exe`）和 `strata.py`，与 `strata serve --profile ...` 一致；不依赖 ComfyUI 的 Python。
+- **Q：为什么 `max_output_tokens` 填 8192 会被改成 8193（或 8065）？** ComfyUI 的数字控件会把输入吸附到 `min + k × step` 的格点上；早期版本 `min=1、step=128` 时 8192 不在格点上，最近的是 8193。现已改为 `min=64、step=64`，8192 可原样保留；旧工作流里存的 8193 加载后也会自动回到 8192。

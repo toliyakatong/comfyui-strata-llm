@@ -110,9 +110,11 @@ class StrataConfig:
                                "输入（含图像）与输出之和不会超过它。",
                 }),
                 "max_output_tokens": ("INT", {
-                    "default": 4096, "min": 1, "max": 1048576, "step": 128,
-                    "tooltip": "最大输出 Token（对应 Strata 请求的 max_tokens，包含思考过程的 token）。"
-                               "上下文余量不足时会自动收缩到余量。",
+                    # min must be a multiple of step: ComfyUI snaps typed values to
+                    # min + k * step, so min=1 with step=128 turned 8192 into 8193.
+                    "default": 4096, "min": 64, "max": 1048576, "step": 64,
+                    "tooltip": "最大输出 Token（对应 Strata 请求的 max_tokens，包含思考过程的 token）；"
+                               "按 64 步进（64 的倍数），上下文余量不足时会自动收缩到余量。",
                 }),
                 "reasoning_effort": (EFFORT_CHOICES, {
                     "default": "auto",
