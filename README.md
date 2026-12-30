@@ -91,7 +91,7 @@
 | `unload_after` | BOOLEAN | 开启 | 开启 = 推理后释放（卸载+停服务）：先 `POST /unload` 卸载模型/视觉编码器；如果该 Strata 是本插件自动拉起的，再停止服务进程。关闭 = 保留模型与服务，供后续推理复用 |
 | `image` | `IMAGE`（可选） | 无 | 图像输入。支持单张 `[1,H,W,C]` 或批次 `[B,H,W,C]`，每个批次帧作为一张独立图像发送，单次最多 16 张（环境变量 `STRATA_MAX_IMAGES` 可调） |
 | `system_prompt` | STRING（可选，多行） | 空 | 可选 system 消息；留空不发送 |
-| `seed` | INT（可选） | 0 | 随机种子，对应 Strata 请求的 `seed`（须为正整数才发给引擎）。`0` = 不发送 `seed` 字段，沿用服务/引擎默认；`1..2147483647` = 固定种子：相同输入 + 相同 seed 输出可复现，只改 seed 即可得到不同输出。带 ComfyUI 标准的 control 控件（fixed / randomize / increment / decrement），设为 `randomize` 时每次运行自动换 seed。 |
+| `seed` | INT（可选） | 0 | 随机种子，对应 Strata 请求的 `seed`（须为正整数才发给引擎）。`0` = 不发送 `seed` 字段，沿用服务/引擎默认；`1..18446744073709551615`（64 位无符号整数，与 ComfyUI 其他 seed 控件范围一致）= 固定种子：相同输入 + 相同 seed 输出可复现，只改 seed 即可得到不同输出。带 ComfyUI 标准的 control 控件（fixed / randomize / increment / decrement），设为 `randomize` 时每次运行自动换 seed。 |
 
 输出：
 
@@ -212,4 +212,4 @@ comfyui-strata-llm/
 - **Q：为什么"自动检测"总是连 8080？** 自动检测固定探测 `127.0.0.1:8080`；服务在别的端口时，选对应配置或填写 `base_url`。自动检测模式不会自动拉起服务。
 - **Q：自动拉起用的是什么环境？** 所选配置文件里 `cwd` 指向的 Strata 终端自带的 Python（如 `E:\AI\strata\terminal\0.1.93\python\python.exe`）和 `strata.py`，与 `strata serve --profile ...` 一致；不依赖 ComfyUI 的 Python。
 - **Q：为什么 `max_output_tokens` 填 8192 会被改成 8193（或 8065）？** ComfyUI 的数字控件会把输入吸附到 `min + k × step` 的格点上；早期版本 `min=1、step=128` 时 8192 不在格点上，最近的是 8193。现已改为 `min=64、step=64`，8192 可原样保留；旧工作流里存的 8193 加载后也会自动回到 8192。
-- **Q：输入不变，怎么得到不同的输出？** 改 `Strata 推理` 节点的 `seed`（1..2147483647）再运行即可；也可以把 seed 旁的 control 控件设为 `randomize`，每次排队自动换 seed。相同输入 + 相同 seed 输出可复现。`seed=0`（默认）表示请求不带 `seed` 字段、完全沿用服务/引擎默认，旧工作流不受影响。seed 只影响采样，不计入上下文预算，`/v1/tokenize` 预检也不受它影响。
+- **Q：输入不变，怎么得到不同的输出？** 改 `Strata 推理` 节点的 `seed`（1..18446744073709551615，与 ComfyUI 其他 seed 控件一样支持 64 位长整数）再运行即可；也可以把 seed 旁的 control 控件设为 `randomize`，每次排队自动换 seed。相同输入 + 相同 seed 输出可复现。`seed=0`（默认）表示请求不带 `seed` 字段、完全沿用服务/引擎默认，旧工作流不受影响。seed 只影响采样，不计入上下文预算，`/v1/tokenize` 预检也不受它影响。

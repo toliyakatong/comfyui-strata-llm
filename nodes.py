@@ -37,8 +37,9 @@ IMAGE_INSTRUCTION = (
     "单次最多 16 张）；服务需以启用 vision 的配置启动。"
 )
 
-#: Largest seed sent to Strata; stays inside a signed 32-bit integer so the engine can parse it.
-SEED_MAX = 2147483647
+#: Largest seed accepted: ComfyUI's usual 64-bit unsigned seed range (2**64 - 1).  The Strata engine parses
+#: ``seed=`` as an unsigned 64-bit integer (its log prints ``seed=%llu``), so the whole range fits.
+SEED_MAX = 0xFFFFFFFFFFFFFFFF
 
 
 def _log(message: str) -> None:
@@ -281,7 +282,8 @@ class StrataChat:
                     "default": 0, "min": 0, "max": SEED_MAX, "step": 1,
                     "control_after_generate": True,
                     "tooltip": "随机种子（Strata 请求的 seed）。0 = 不发送 seed 字段，沿用服务/引擎默认；"
-                               "1..2147483647 = 固定种子：相同输入 + 相同 seed 输出可复现，只改 seed 即可得到不同输出。"
+                               "1..18446744073709551615（64 位无符号整数，与 ComfyUI 其他 seed 控件范围一致）= 固定种子："
+                               "相同输入 + 相同 seed 输出可复现，只改 seed 即可得到不同输出。"
                                "旁边的 control 控件可设为 randomize，让每次运行自动换 seed。",
                 }),
             },
