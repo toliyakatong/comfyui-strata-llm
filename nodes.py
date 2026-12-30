@@ -37,6 +37,9 @@ IMAGE_INSTRUCTION = (
     "单次最多 16 张）；服务需以启用 vision 的配置启动。"
 )
 
+#: Largest seed sent to Strata; stays inside a signed 32-bit integer so the engine can parse it.
+SEED_MAX = 2147483647
+
 
 def _log(message: str) -> None:
     print(f"{LOG_PREFIX} {message}", flush=True)
@@ -273,14 +276,32 @@ class StrataChat:
                     "default": "", "multiline": True, "dynamicPrompts": False,
                     "tooltip": "可选：系统提示词（system 消息）。留空则不发送 system 消息。",
                 }),
+                "seed": ("INT", {
+                    # min 0 / step 1: any integer is exact (ComfyUI snaps to min + k * step).
+                    "default": 0, "min": 0, "max": SEED_MAX, "step": 1,
+                    "control_after_generate": True,
+                    "tooltip": "随机种子（Strata 请求的 seed）。0 = 不发送 seed 字段，沿用服务/引擎默认；"
+                               "1..2147483647 = 固定种子：相同输入 + 相同 seed 输出可复现，只改 seed 即可得到不同输出。"
+                               "旁边的 control 控件可设为 randomize，让每次运行自动换 seed。",
+                }),
             },
         }
 
-    def run(self, config, text, unload_after, image=None, system_prompt=""):
+    def run(self, config, text, unload_after, image=None, system_prompt="", seed=0):
         started = time.time()
         cfg = self._require_config(config)
         text = "" if text is None else str(text)
         system_prompt = "" if system_prompt is None else str(system_prompt)
+
+        if isinstance(seed, bool):
+            raise ValueError("seed 必须是整数")
+        try:
+            seed_value = int(seed if seed is not None else 0)
+        except (TypeError, ValueError):
+            raise ValueError("seed 必须是整数") from None
+        if seed_value < 0 or seed_value > SEED_MAX:
+            raise ValueError(f"seed 超出范围：{seed_value}（允许 0..{SEED_MAX}，0 表示不发送 seed）")
+        seed_arg = seed_value or None
 
         images = image_to_png_list(image) if image is not None else []
         if not text.strip() and not images:
@@ -343,7 +364,8 @@ class StrataChat:
         _log(
             f"推理请求 → {cfg['base_url']} | 配置={cfg.get('profile_key')} | 模型={server_model} | "
             f"上下文上限={context_limit} | prompt={prompt_tokens if prompt_tokens is not None else '未知'} | "
-            f"max_tokens={max_tokens} | 图像={len(images)} | 思考={effort_arg or '默认'}"
+            f"max_tokens={max_tokens} | 图像={len(images)} | 思考={effort_arg or '默认'} | "
+            f"seed={seed_arg if seed_arg is not None else '默认'}"
         )
 
         unload_info: dict[str, Any] = {"requested": bool(unload_after), "ok": None, "status": None,
@@ -356,6 +378,7 @@ class StrataChat:
                 max_tokens=max_tokens,
                 model=server_model,
                 reasoning_effort=effort_arg,
+                seed=seed_arg,
                 timeout=CHAT_TIMEOUT_S,
             )
         finally:
@@ -399,6 +422,7 @@ class StrataChat:
             "reasoning_tokens": reasoning_tokens,
             "finish_reason": finish_reason,
             "reasoning_effort": effort_arg or "default",
+            "seed": seed_arg,
             "images": len(images),
             "elapsed_s": round(time.time() - started, 2),
             "service": {"auto_started": auto_started, "plugin_owned": plugin_owned},

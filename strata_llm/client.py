@@ -189,7 +189,8 @@ class StrataClient:
         return count
 
     def chat(self, messages: list, *, max_tokens: int, model: str | None = None,
-             reasoning_effort: str | None = None, timeout: float | None = None) -> dict:
+             reasoning_effort: str | None = None, seed: int | None = None,
+             timeout: float | None = None) -> dict:
         """POST /v1/chat/completions without streaming; returns the parsed answer."""
         payload: dict[str, Any] = {
             "messages": messages,
@@ -200,6 +201,8 @@ class StrataClient:
             payload["model"] = model
         if reasoning_effort:
             payload["reasoning_effort"] = reasoning_effort
+        if seed is not None:
+            payload["seed"] = int(seed)
         code, raw = self._send("POST", "/v1/chat/completions", payload,
                                timeout=timeout or CHAT_TIMEOUT_S)
         if code >= 400:
